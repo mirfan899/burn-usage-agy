@@ -10,12 +10,12 @@ description: >-
 
 `burn-usage-agy` renders a Deck-style usage meter on Antigravity CLI's `statusLine`
 (Context fill, Quota windows with burn-pace & countdown, current model token share,
-and a left fire bar).
+and a left fire bar) in zero-dependency Node.js (`node >= 18`).
 
 ## Actions
 
-- **Preview demo:** Run `python "<plugin_root>/statusline.py" --demo`
-- **Enable / update `statusLine`:** Run `python "<plugin_root>/install.py"`
-- **Replace built-in `statusLine`:** Run `python "<plugin_root>/install.py" --replace-default`
-- **Disable / remove `statusLine`:** Run `python "<plugin_root>/install.py" --uninstall`
+- **Preview demo:** Run `node "<plugin_root>/statusline.mjs" --demo`
+- **Enable / update `statusLine`:** Run `node "<plugin_root>/install.mjs"`
+- **Replace built-in `statusLine`:** Run `node "<plugin_root>/install.mjs" --replace-default`
+- **Disable / remove `statusLine`:** Run `node "<plugin_root>/install.mjs" --uninstall`
 - **Check live state:** Inspect `~/.gemini/antigravity-cli/settings.json` (`statusLine` block) and run `/statusline enable` in `agy` if paused.

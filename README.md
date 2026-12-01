@@ -1,6 +1,6 @@
 # burn-usage-agy (Deck style)
 
-Deck-style usage meter for **Google Antigravity CLI (`agy`)**, ported from [burn-usage](https://github.com/mirfan899/burn-usage) using Python 3.10+ stdlib only (no external packages, no network calls).
+Deck-style usage meter for **Google Antigravity CLI (`agy`)**, ported to zero-dependency Node.js (`node >= 18`) from [burn-usage](https://github.com/mirfan899/burn-usage) (no npm packages, no network calls).
 
 ```text
                                     ◔ Context         208k / 1M                                20%
@@ -19,14 +19,20 @@ USAGE ▁▁  ▃   ▆ ▁▂▇▁▂█▅▅            ◔ Session · 5h   
 ```bash
 git clone https://github.com/mirfan899/burn-usage-agy
 cd burn-usage-agy
-python install.py
+node install.mjs
 ```
 
 Options:
-- `python statusline.py --demo` — preview the meter in your terminal.
-- `python install.py --replace-default` — replace `agy`'s built-in status line instead of stacking below it.
-- `python install.py --uninstall` — remove `statusLine` from `~/.gemini/antigravity-cli/settings.json`.
+- `node statusline.mjs --demo` — preview the meter in your terminal.
+- `node install.mjs --replace-default` — replace `agy`'s built-in status line instead of stacking below it.
+- `node install.mjs --uninstall` — remove `statusLine` from `~/.gemini/antigravity-cli/settings.json`.
 - `agy plugin install .` — also installs the bundled `burn` skill (`skills/burn/SKILL.md`).
+
+## Tests
+
+```bash
+node --test
+```
 
 ## Font
 
