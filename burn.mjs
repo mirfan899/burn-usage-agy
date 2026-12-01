@@ -1,5 +1,6 @@
 /** Pure Deck-style math, pace tracking, and ANSI rendering for burn-usage-agy. */
 
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -244,8 +245,8 @@ export const renderFuseLines = (barW, fraction, nowSec, useColor) => {
   const rows = []
 
   for (let y = 0; y < 3; y++) {
-    let line = y === 0 ? 'USAGE ' : '      '
-    if (useColor && y === 0) line = `\x1b[1m${fg(labelColor)}${line}${RESET}`
+    let line = y === 2 ? 'USAGE ' : '      '
+    if (useColor && y === 2) line = `\x1b[1m${fg(labelColor)}${line}${RESET}`
 
     for (let x = 0; x < barW; x++) {
       if (y === 2) {
@@ -295,15 +296,44 @@ export const renderRow = (glyph, glyphColor, label, text, pctVal, colors, right,
   return `${fg(glyphColor)}${glyph}${RESET} ${fg(TEXT)}${lbl}${RESET} ${barFilled}${barEmpty} ${fg(MUTED)}${rgt}${RESET}`
 }
 
+export const detectColumns = (state, nowMs) => {
+  if (process.stdout.columns) return process.stdout.columns
+  if (process.stderr.columns) return process.stderr.columns
+  if (process.env.COLUMNS && Number(process.env.COLUMNS) > 0) return Number(process.env.COLUMNS)
+  if (state && state.termCols && nowMs - (state.termColsAt || 0) < 2000) return state.termCols
+  let cols = 0
+  try {
+    if (process.platform === 'win32') {
+      const r = spawnSync('mode', ['con'], { encoding: 'utf8', windowsHide: true, timeout: 400 })
+      const m = /Columns:\s*(\d+)/i.exec(r.stdout || '')
+      if (m) cols = Number(m[1])
+    } else {
+      const r = spawnSync('sh', ['-c', 'tput cols 2>/dev/null || stty size </dev/tty 2>/dev/null | cut -d" " -f2'], {
+        encoding: 'utf8',
+        timeout: 400,
+      })
+      const v = Number((r.stdout || '').trim())
+      if (Number.isFinite(v) && v > 0) cols = v
+    }
+  } catch {
+    // ignore
+  }
+  if (cols > 0 && state) {
+    state.termCols = cols
+    state.termColsAt = nowMs
+  }
+  return cols || 100
+}
+
 export const formatStatusline = (payload, opts = {}) => {
   const nowMs = opts.nowMs ?? Date.now()
-  const cols = opts.cols ?? Math.max(50, process.stdout.columns || 100)
   const useColor = opts.useColor ?? true
   const showFuse = opts.showFuse ?? true
   const statePath = opts.statePath ?? defaultStatePath()
 
-  const barW = Math.max(24, Math.min(42, Math.floor((cols - 20) * 0.36)))
   const state = loadState(statePath)
+  const cols = opts.cols ?? Math.max(50, detectColumns(state, nowMs))
+  const barW = Math.max(24, Math.min(48, Math.floor((cols - 20) * 0.35)))
   const history = Array.isArray(state.history)
     ? state.history.filter(x => x && typeof x === 'object' && nowMs - x.t <= 24 * 3_600_000)
     : []
@@ -418,16 +448,18 @@ export const formatStatusline = (payload, opts = {}) => {
     )
   }
 
-  // Optional left fuse bar if terminal width permits
+  // Full-width left fuse bar pushing Deck rows flush to the right (matching register.tsx)
   const deckW = 2 + LABEL_W + 1 + barW + 1 + RIGHT_W
-  const fuseW = cols - deckW - 10
-  if (showFuse && fuseW >= 10) {
-    const w = Math.min(28, fuseW)
+  const availFuse = cols - 6 - 2 - deckW - 2
+  if (showFuse && availFuse >= 12) {
+    const w = Math.min(160, availFuse)
     const fuseLines = renderFuseLines(w, Math.max(0.05, Math.max(ctxHeat, maxQuotaHeat)), nowMs / 1000, useColor)
     const padTop = Math.max(0, deckRows.length - fuseLines.length)
     const blank = ' '.repeat(6 + w)
     const padded = [...Array(padTop).fill(blank), ...fuseLines]
-    return deckRows.map((r, i) => `${padded[i] ?? blank}  ${r}`).join('\n')
+    const gapRight = Math.max(0, cols - 2 - (6 + w + 2 + deckW))
+    const rightPad = ' '.repeat(gapRight)
+    return deckRows.map((r, i) => `${padded[i] ?? blank}  ${rightPad}${r}`).join('\n')
   }
 
   return deckRows.join('\n')

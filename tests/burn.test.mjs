@@ -136,6 +136,27 @@ describe('burn-usage-agy', () => {
     }
   })
 
+  test('wide terminal expands fuse bar and aligns Deck rows right', () => {
+    const td = fs.mkdtempSync(path.join(os.tmpdir(), 'bua-wide-'))
+    try {
+      const payload = {
+        session_id: 's-wide',
+        model: { id: 'gemini-4-hydrogen-high', display_name: 'Gemini 4 Hydrogen (High)' },
+        context_window: { total_input_tokens: 50_000, total_output_tokens: 5_000, context_window_size: 1_048_576, used_percentage: 41.0 },
+        quota: { 'gemini-5h': { remaining_fraction: 0.21, reset_in_seconds: 12_501 } },
+      }
+      const out = formatStatusline(payload, { statePath: path.join(td, 's.json'), cols: 200, useColor: false, showFuse: true })
+      const lines = out.split('\n')
+      assert.equal(lines.length, 3)
+      assert.ok(lines[2].startsWith('USAGE '))
+      for (const line of lines) {
+        assert.ok(line.length >= 190 && line.length <= 200, `unexpected width ${line.length}`)
+      }
+    } finally {
+      fs.rmSync(td, { recursive: true, force: true })
+    }
+  })
+
   test('installed command runs cleanly via cmd /c without quotes on Windows', () => {
     const cmd = formatCommand(process.execPath, path.join(ROOT, 'statusline.mjs'))
     if (process.platform === 'win32') {
