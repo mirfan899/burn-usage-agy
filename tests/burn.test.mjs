@@ -7,7 +7,7 @@ import { describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { burnPerMs, clockLeft, fmtDur, fmtK, formatStatusline, pace, phase, tokenCount } from '../burn.mjs'
-import { install, uninstall } from '../install.mjs'
+import { formatCommand, install, uninstall } from '../install.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -133,6 +133,16 @@ describe('burn-usage-agy', () => {
       assert.equal('statusLine' in after, false)
     } finally {
       fs.rmSync(td, { recursive: true, force: true })
+    }
+  })
+
+  test('installed command runs cleanly via cmd /c without quotes on Windows', () => {
+    const cmd = formatCommand(process.execPath, path.join(ROOT, 'statusline.mjs'))
+    if (process.platform === 'win32') {
+      assert.ok(!cmd.includes('"'), `expected quote-free Windows command, got: ${cmd}`)
+      const res = spawnSync('cmd', ['/c', cmd], { input: '{}', encoding: 'utf8' })
+      assert.equal(res.status, 0, res.stderr)
+      assert.match(res.stdout, /Context/)
     }
   })
 })

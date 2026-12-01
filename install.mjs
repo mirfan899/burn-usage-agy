@@ -1,11 +1,45 @@
 /** Install or uninstall burn-usage-agy in ~/.gemini/antigravity-cli/settings.json. */
 
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const defaultSettingsPath = () => path.join(os.homedir(), '.gemini', 'antigravity-cli', 'settings.json')
+
+/** Resolve a Windows 8.3 space-free short path when available (avoids cmd /c quote escaping). */
+export const winShortPath = targetPath => {
+  const resolved = path.resolve(targetPath)
+  if (process.platform !== 'win32' || !/\s/.test(resolved)) return resolved
+  try {
+    // Keep the leaf filename intact so lowercase `.mjs` is preserved for Node's ESM loader.
+    const dir = path.dirname(resolved)
+    const base = path.basename(resolved)
+    const getShort = p =>
+      execFileSync('cmd', ['/c', `for %I in ("${p}") do @echo %~sI`], {
+        encoding: 'utf8',
+        windowsHide: true,
+        windowsVerbatimArguments: true,
+      }).trim()
+    const shortDir = getShort(dir)
+    if (shortDir && !/\s/.test(shortDir) && !/\s/.test(base)) {
+      return path.join(shortDir, base)
+    }
+    const shortFull = getShort(resolved)
+    if (shortFull && !/\s/.test(shortFull)) return shortFull
+  } catch {
+    // Fall back to resolved path if 8.3 short names are disabled.
+  }
+  return resolved
+}
+
+export const formatCommand = (exePath, scriptPath) => {
+  const exe = process.platform === 'win32' ? winShortPath(exePath) : exePath
+  const script = process.platform === 'win32' ? winShortPath(scriptPath) : path.resolve(scriptPath)
+  const q = s => (/\s/.test(s) ? `"${s}"` : s)
+  return `${q(exe)} ${q(script)}`
+}
 
 export const install = (settingsPath, scriptPath, { replaceDefault = false } = {}) => {
   let data = {}
@@ -16,11 +50,9 @@ export const install = (settingsPath, scriptPath, { replaceDefault = false } = {
     }
   }
   const exe = process.execPath || 'node'
-  // On Windows, cmd /c strips outer quotes when a command starts with '"', breaking paths with spaces.
-  const prefix = process.platform === 'win32' ? 'call ' : ''
   data.statusLine = {
     type: 'command',
-    command: `${prefix}"${exe}" "${path.resolve(scriptPath)}"`,
+    command: formatCommand(exe, scriptPath),
     padding: 0,
     enabled: true,
     stack_with_default: !replaceDefault,
