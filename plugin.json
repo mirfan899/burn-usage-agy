@@ -1,0 +1,15 @@
+{
+  "name": "burn-usage-agy",
+  "version": "0.1.0",
+  "description": "Deck-style usage meter for Antigravity CLI (agy): Context, Quota windows with burn pace & countdown, current model share, and left fire bar.",
+  "logo": "assets/icon.png",
+  "author": {
+    "name": "mirfan899",
+    "url": "https://github.com/mirfan899"
+  },
+  "homepage": "https://github.com/mirfan899/burn-usage-agy",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mirfan899/burn-usage-agy"
+  }
+}
