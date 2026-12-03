@@ -333,7 +333,9 @@ export const formatStatusline = (payload, opts = {}) => {
 
   const state = loadState(statePath)
   const cols = opts.cols ?? Math.max(50, detectColumns(state, nowMs))
-  const barW = Math.max(24, Math.min(48, Math.floor((cols - 20) * 0.35)))
+  // Deck bar scales with the real terminal width instead of flatlining once wide;
+  // previously capped at 48 cols, so a wide terminal left most of the row blank.
+  const barW = Math.max(24, Math.min(120, Math.floor((cols - 20) * 0.5)))
   const history = Array.isArray(state.history)
     ? state.history.filter(x => x && typeof x === 'object' && nowMs - x.t <= 24 * 3_600_000)
     : []
