@@ -36,7 +36,9 @@ if (has('--demo')) {
 
 let payload = {}
 try {
-  const raw = fs.readFileSync(0, 'utf8')
+  // Windows writers (including agy.exe) commonly emit a UTF-8 BOM on stdin;
+  // JSON.parse throws on a leading BOM, so strip it before parsing.
+  const raw = fs.readFileSync(0, 'utf8').replace(/^﻿/, '')
   const parsed = raw.trim() ? JSON.parse(raw) : {}
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) payload = parsed
 } catch {

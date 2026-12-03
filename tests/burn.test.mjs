@@ -114,6 +114,26 @@ describe('burn-usage-agy', () => {
     }
   })
 
+  test('stdin with a leading UTF-8 BOM is parsed, not dropped to empty payload', () => {
+    // Real Windows writers (PowerShell pipelines, and agy.exe itself) commonly prepend
+    // a UTF-8 BOM when writing text to a child's stdin. JSON.parse throws on a leading
+    // BOM, so a naive parse silently falls back to {} and the status line gets stuck on
+    // "no reading yet" / "no turns yet" forever, even though real data was sent.
+    const script = path.join(ROOT, 'statusline.mjs')
+    const payload = {
+      session_id: 's-bom',
+      model: { id: 'gemini-4-hydrogen-high', display_name: 'Gemini 4 Hydrogen (High)' },
+      context_window: { total_input_tokens: 50_000, total_output_tokens: 5_000, context_window_size: 1_048_576, used_percentage: 19.9 },
+    }
+    const withBom = '﻿' + JSON.stringify(payload)
+    const res = spawnSync(process.execPath, [script, '--cols', '100', '--no-color'], { input: withBom, encoding: 'utf8' })
+    assert.equal(res.status, 0, res.stderr)
+    assert.match(res.stdout, /209k \/ 1M/)
+    assert.match(res.stdout, /50k in . 5k out/)
+    assert.doesNotMatch(res.stdout, /no reading yet/)
+    assert.doesNotMatch(res.stdout, /no turns yet/)
+  })
+
   test('installer preserves existing settings.json keys', () => {
     const td = fs.mkdtempSync(path.join(os.tmpdir(), 'bua-cfg-'))
     try {
